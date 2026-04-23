@@ -43,6 +43,10 @@ from collectors.bug_fetcher import fetch_bugs_for_prds
 PROMPTS_DIR = ROOT_DIR / "references" / "prompts"
 
 
+class GatherError(Exception):
+    """数据采集阶段的可预期错误。"""
+
+
 def gather(
     prd_url: str,
     config_path: str | None = None,
@@ -63,17 +67,27 @@ def gather(
       "tech_spec": {...} | None,
       "test_case": {...} | None,
       "dimensions": [...],
-      "prompts": {
-        "structural": "...",
-        "historical": "...",
-        "cross_doc": "..."
-      },
+      "thresholds": {...},
+      "prompts": {"structural": "...", "historical": "..."|None, "cross_doc": "..."|None},
       "_agent_guide": "..."
     }
+
+    错误分支:
+    - ValueError        — prd_url 为空
+    - FileNotFoundError — PRD / config 文件不存在
+    - GatherError       — 其他可预期错误(配置字段异常等)
     """
+    if not prd_url:
+        raise ValueError("prd_url 不能为空")
+
     # 配置
     cfg_path = Path(config_path or (ROOT_DIR / "references" / "dimensions-default.yaml"))
-    config = yaml_load(cfg_path.read_text(encoding="utf-8"))
+    if not cfg_path.exists():
+        raise FileNotFoundError(f"配置文件不存在: {cfg_path}")
+    try:
+        config = yaml_load(cfg_path.read_text(encoding="utf-8"))
+    except Exception as e:
+        raise GatherError(f"配置解析失败 ({cfg_path}): {e}")
 
     # 1. 读 PRD
     prd = fetch_prd(prd_url, offline=offline)
@@ -198,37 +212,52 @@ def _format_historical(prds: list, bugs_by_prd: dict) -> str:
 
 
 AGENT_GUIDE = """
-你是当前正在调用本 skill 的 AI Agent。数据已采集完成,接下来请你自己完成分析:
+你(AI Agent)已拿到本 skill 的数据采集结果。下一步请自己完成 LLM 分析,然后用
+scripts/write.py 的 CLI 子命令落地结果。完整流程:
 
-1. 结构化审查
-   - 读 `prompts.structural`,按其中的 JSON schema 输出 10 维度审查结果
-   - 输出挂到变量 `structural_result`
+【步骤 1】分析 — 你自己来做,不要调外部 LLM
+  - 读 `prompts.structural`,按它要求的 JSON schema 做 10 维度审查
+    → 得到 structural_result(含 dimensions / overall_score / severe_missing_count)
+  - (可选)读 `prompts.historical`(非 null 时),做历史教训对照
+    → 得到 historical_result(含 lesson_categories / missing_categories_count)
+  - (可选)读 `prompts.cross_doc`(非 null 时),做跨文档一致性检查
+    → 得到 cross_doc_result(含 inconsistencies)
 
-2. 历史教训注入(如果 prompts.historical 非空)
-   - 读 `prompts.historical`,按 schema 输出 lesson_categories
-   - 输出挂到 `historical_result`
+【步骤 2】合成 ReviewResult — 纯 JSON 组装
+  参考 references/output-schemas/review-result.schema.json,把上面几块合并:
+    {
+      "prd": {...},  // 原样用采集结果里的 prd
+      "generated_at": "...",
+      "mode": "full",
+      "structural": <structural_result>,
+      "historical": <historical_result>,  // 可为 {}
+      "cross_doc":  <cross_doc_result>,   // 可为 {}
+      "overall": {
+        "verdict": "pass|needs_revision|blocked",
+        "top_risks": [<confidence≥0.7 && severity=high 的 findings>],
+        "recommendations_summary": "..."
+      }
+    }
 
-3. 跨文档一致性(如果 prompts.cross_doc 非空)
-   - 读 `prompts.cross_doc`,按 schema 输出 inconsistencies
-   - 输出挂到 `cross_doc_result`
+【步骤 3】写回飞书 — 用 scripts/write.py CLI(默认 dry_run,加 --execute 才真落地)
+  # 评论锚定(把 high-confidence findings 挂到 PRD 原文段落)
+  python3 scripts/write.py comments --prd prd.json --findings findings.json [--execute]
 
-4. 组装完整 ReviewResult(参考 references/output-schemas/review-result.schema.json)
-   合并上述结果 + 决定 verdict (pass / needs_revision / blocked) + 提取 top_risks
+  # 推 IM 交互卡片给评审群
+  python3 scripts/write.py im-card --prd prd.json --result result.json \\
+      --receive-id <chat_id> [--execute]
 
-5. 回写动作(可选,按用户需求决定)
-   - 评论锚定:`from writers.comment_anchor import anchor_findings`
-       findings 从 structural + historical + cross_doc 抽取 confidence≥0.7 的
-   - IM 卡片:`from writers.im_card import build_card, send`
-   - 待办分派:`from writers.task_dispatcher import dispatch_tasks`
+  # TOP 风险转飞书待办
+  python3 scripts/write.py tasks --risks top-risks.json --prd-url <url> [--execute]
 
-6. 渲染报告
-   - `from render import render_markdown`
-   - 写到 out/ 并给用户预览
+  # 渲染 markdown 报告
+  python3 scripts/write.py render --result result.json --out out/report.md
 
-核心原则:
-- 原文锚定 anchor_text 必须是 PRD 原文逐字摘录,才能精准挂到飞书 docx 的 block
+【核心原则】
+- anchor_text 必须是 PRD 原文逐字摘录,否则评论挂不到对应段落
 - confidence < 0.7 的 finding 不要回写评论,避免污染文档
-- 默认 dry-run,除非用户明确要求 --execute
+- 所有写入默认 dry-run,除非用户明确要求 --execute
+- 数据文件可用 `-` 作为路径从 stdin 读取
 """.strip()
 
 
@@ -250,32 +279,42 @@ def main() -> int:
 
     args = ap.parse_args()
 
-    if args.command == "demo":
-        result = gather(
-            prd_url=str(ROOT_DIR / "examples" / "sample-prd.md"),
-            tech_spec_url=str(ROOT_DIR / "examples" / "sample-tech-spec.md"),
-            test_case_url=str(ROOT_DIR / "examples" / "sample-test-cases.md"),
-            examples_dir=str(ROOT_DIR / "examples" / "sample-historical"),
-            bugs_file=str(ROOT_DIR / "examples" / "sample-bugs" / "bugs.json"),
-            offline=True,
-        )
-    elif args.command == "run":
-        if not args.prd_url:
-            print("❌ --prd-url 必填", file=sys.stderr)
+    try:
+        if args.command == "demo":
+            result = gather(
+                prd_url=str(ROOT_DIR / "examples" / "sample-prd.md"),
+                tech_spec_url=str(ROOT_DIR / "examples" / "sample-tech-spec.md"),
+                test_case_url=str(ROOT_DIR / "examples" / "sample-test-cases.md"),
+                examples_dir=str(ROOT_DIR / "examples" / "sample-historical"),
+                bugs_file=str(ROOT_DIR / "examples" / "sample-bugs" / "bugs.json"),
+                offline=True,
+            )
+        elif args.command == "run":
+            if not args.prd_url:
+                print("❌ --prd-url 必填", file=sys.stderr)
+                return 2
+            result = gather(
+                prd_url=args.prd_url,
+                config_path=args.config,
+                tech_spec_url=args.tech_spec,
+                test_case_url=args.test_case,
+                examples_dir=args.examples_dir,
+                bugs_file=args.bugs_file,
+                related_wiki=args.related_wiki,
+                offline=args.offline,
+            )
+        else:
+            ap.print_help()
             return 2
-        result = gather(
-            prd_url=args.prd_url,
-            config_path=args.config,
-            tech_spec_url=args.tech_spec,
-            test_case_url=args.test_case,
-            examples_dir=args.examples_dir,
-            bugs_file=args.bugs_file,
-            related_wiki=args.related_wiki,
-            offline=args.offline,
-        )
-    else:
-        ap.print_help()
+    except (ValueError, FileNotFoundError) as e:
+        print(f"❌ 参数/文件错误: {e}", file=sys.stderr)
         return 2
+    except GatherError as e:
+        print(f"❌ 采集失败: {e}", file=sys.stderr)
+        return 1
+    except Exception as e:
+        print(f"❌ 未预期错误: {e}", file=sys.stderr)
+        return 1
 
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0

@@ -1,89 +1,120 @@
 # Commands Reference
 
-## `scripts/check.py` — 主审查入口
+## `scripts/gather.py` — 数据采集(不调 LLM)
 
 ### 子命令
 
 | 命令 | 作用 |
 |---|---|
-| `init` | 生成默认配置到当前目录 |
-| `run` | 执行一次 PRD 审查 |
-| `demo` | 内置离线 demo（用 examples/ 数据） |
+| `run` | 采集指定 PRD 的所有数据 |
+| `demo` | 内置离线 demo(用 examples/) |
 
-### `check.py run` 参数
+### `gather.py run` 参数
 
 | 参数 | 类型 | 说明 |
 |---|---|---|
-| `--prd-url` | str | **必填**。PRD 的飞书 URL 或本地文件路径 |
-| `--config` | path | 配置文件路径（默认 `references/dimensions-default.yaml`） |
-| `--mode` | choice | `full` / `quick` / `structural-only` / `historical-only` / `cross-doc-only` |
-| `--post-comments` | flag | 启用评论锚定（dry-run 下仅预览） |
-| `--create-tasks` | flag | 启用待办分派 |
-| `--send-im` | chat_id | 推送 IM 卡片的群 id |
-| `--output` | choice | `json` / `markdown`（默认 markdown） |
-| `--output-dir` | path | 报告输出目录（默认 `./out`） |
-| `--tech-spec` | url/path | 技术方案路径，启用跨文档校验 |
+| `--prd-url` | str | **必填**。PRD 飞书 URL 或本地文件路径 |
+| `--config` | path | 配置文件路径(默认 `references/dimensions-default.yaml`) |
+| `--tech-spec` | url/path | 技术方案路径,启用跨文档校验 |
 | `--test-case` | url/path | 测试用例路径 |
-| `--related-wiki` | space_id | 历史 PRD 检索范围（可多次指定） |
-| `--related-base` | url | Bug 多维表 URL |
+| `--related-wiki` | space_id | 历史 PRD 检索范围(可多次) |
 | `--examples-dir` | path | 离线模式历史 PRD 目录 |
 | `--bugs-file` | path | 离线模式 bugs.json |
-| `--offline` | flag | 离线模式（不连飞书） |
-| `--execute` | flag | 关闭 dry-run，真实写入飞书 |
-| `--verbose` | flag | 输出过程日志 |
+| `--offline` | flag | 离线模式(不连飞书) |
+
+输出 JSON 到 stdout,包含:`prd` / `historical_prds` / `bugs_by_prd` / `tech_spec` / `test_case` / `dimensions` / `thresholds` / `prompts{structural, historical, cross_doc}` / `_agent_guide`。
+
+退出码:
+- `0` 成功
+- `1` 采集失败(GatherError)
+- `2` 参数错误 / 文件不存在
 
 ### 使用示例
 
 ```bash
-# 最小调用：本地 PRD 做 10 维度结构化审查
-python3 scripts/check.py run --prd-url ./my-prd.md --mode structural-only
-
-# 完整流程：历史教训 + 跨文档 + 评论回写 + 任务分派
-python3 scripts/check.py run \
-  --prd-url https://xxx.feishu.cn/docx/XXX \
-  --tech-spec https://xxx.feishu.cn/docx/YYY \
-  --test-case https://xxx.feishu.cn/docx/ZZZ \
-  --related-wiki <wiki-space-id> \
-  --post-comments --create-tasks --send-im <chat-id> \
-  --execute
-
 # 离线 demo
-PRD_SENTRY_OFFLINE=1 python3 scripts/check.py demo
+python3 scripts/gather.py demo > bundle.json
+
+# 最小调用
+python3 scripts/gather.py run --prd-url ./my-prd.md > bundle.json
+
+# 完整采集
+python3 scripts/gather.py run \
+  --prd-url     https://xxx.feishu.cn/docx/XXX \
+  --tech-spec   https://xxx.feishu.cn/docx/YYY \
+  --test-case   https://xxx.feishu.cn/docx/ZZZ \
+  --related-wiki <wiki-space-id> \
+  > bundle.json
 ```
 
-## `scripts/pre_review.py` — 评审会联动
+## `scripts/write.py` — 回写 dispatcher
+
+Agent 完成分析后,把结果回写到飞书/磁盘。默认 `dry_run`,加 `--execute` 才真落地。
+
+### 子命令 1:`comments` — 评论锚定
 
 ```bash
-python3 scripts/pre_review.py \
-  --meeting <event-id> \
-  --hours-before 2 \
-  [--wait] \
-  [--notify-channel <chat-id>] \
+python3 scripts/write.py comments \
+  --prd <prd.json> \
+  --findings <findings.json> \
+  [--confidence-threshold 0.7] [--max 10] [--execute]
+```
+
+- `--prd`:PRD JSON(通常是 gather.py 输出里的 `prd` 字段,单独存成文件)
+- `--findings`:Agent 分析产出的 findings 数组,每项需含 `issue / anchor_text / suggestion / confidence / severity`
+- 路径支持 `-`(从 stdin 读)
+
+### 子命令 2:`im-card` — 飞书交互卡片
+
+```bash
+python3 scripts/write.py im-card \
+  --prd <prd.json> \
+  --result <review-result.json> \
+  --receive-id <chat_id-or-open_id> \
+  [--receive-id-type chat_id|open_id|user_id|union_id|email] \
+  [--only-build] [--execute]
+```
+
+- `--only-build` 只输出卡片 JSON 不推送
+- 未传 `--execute` 时只生成卡片,打印到 stdout 预览
+
+### 子命令 3:`tasks` — 创建待办
+
+```bash
+python3 scripts/write.py tasks \
+  --risks <top-risks.json> \
+  --prd-url <url> \
+  [--rules <assignee-rules.json>] \
+  [--default-assignee <open_id>] \
   [--execute]
 ```
 
-自动流程：
-1. 从日程读 PRD / 技术方案 / 测试用例链接
-2. 会前 N 小时触发完整审查（`--wait` 开启定时等待）
-3. 推送 IM 卡片给参会人
-4. 高风险转待办
+### 子命令 4:`render` — markdown 报告
 
-## 退出码规范（供 CI / 审批流使用）
-
-| Code | 含义 |
-|---|---|
-| `0` | PASS，verdict=pass 且无降级 |
-| `1` | 致命错误（PRD 读取失败、配置缺失） |
-| `2` | 参数错误 / 未登录 |
-| `3` | BLOCKED，verdict=blocked（建议审批打回） |
-| `4` | 部分 reviewer 降级，产出可用但不完整 |
-
-审批流集成示例：
 ```bash
-python3 scripts/check.py run --prd-url "$PRD" --mode quick
-EXIT=$?
-if [ $EXIT -eq 3 ]; then
-  echo "PRD 严重缺失，打回审批"
-  exit 1
-fi
+python3 scripts/write.py render \
+  --result <review-result.json> \
+  [--out <path.md>]            # 不填则打印到 stdout
+```
+
+## 典型端到端(Agent 视角)
+
+```bash
+# 1. 采集
+python3 scripts/gather.py run --prd-url https://xxx.feishu.cn/docx/X > bundle.json
+
+# 2. Agent 读 bundle.json,按 prompts 做分析,产出 findings.json / result.json / top-risks.json
+#    (这一步在 Agent 自己的上下文里完成)
+
+# 3. 保存 PRD 单独一份(write.py 的 --prd 入参)
+python3 -c "import json; d=json.load(open('bundle.json',encoding='utf-8')); \
+  json.dump(d['prd'],open('prd.json','w',encoding='utf-8'),ensure_ascii=False)"
+
+# 4. 回写
+python3 scripts/write.py comments --prd prd.json --findings findings.json
+python3 scripts/write.py tasks    --risks top-risks.json --prd-url https://xxx.feishu.cn/docx/X
+python3 scripts/write.py im-card  --prd prd.json --result result.json --receive-id <chat_id>
+python3 scripts/write.py render   --result result.json --out out/report.md
+
+# 5. 检查预览后加 --execute 真落地
 ```

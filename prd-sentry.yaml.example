@@ -1,5 +1,7 @@
-# 示例配置 - 拷贝为 prd-sentry.yaml 后修改
+# 示例配置 - 拷贝为 prd-sentry.yaml 后修改公司特定字段
 # 完整字段见 references/dimensions-default.yaml
+#
+# 注:v2 起为 agent-native,不再需要 llm: 配置 — Agent 自己做分析
 
 # --- 历史复盘数据源 ---
 historical:
@@ -20,67 +22,6 @@ thresholds:
   high_risk_task_count: 3
   comment_confidence: 0.75
   auto_comment_max: 8
-
-# --- LLM（默认 OpenAI 兼容协议，任选方案取消注释）---
-
-# 方案 1：OpenAI 官方（默认，推荐）
-llm:
-  provider: openai
-  model: gpt-4o
-  model_fallback: gpt-4o-mini
-  temperature: 0.2
-  max_tokens: 4096
-
-# 方案 2：OpenAI 兼容的自建网关 / 中转（换 base_url 即可）
-# llm:
-#   provider: custom
-#   model: your-model-name
-#   base_url: https://your-gateway.example.com/v1
-#   api_key_env: OPENAI_API_KEY             # 或自定义 env 名
-#   extra_headers:
-#     X-Team: "product"
-
-# 方案 3：DeepSeek（OpenAI 兼容，性价比首选）
-# llm:
-#   provider: deepseek
-#   model: deepseek-chat
-
-# 方案 4：通义千问（阿里云 DashScope，OpenAI 兼容）
-# llm:
-#   provider: qwen
-#   model: qwen-max
-
-# 方案 5：月之暗面 Kimi（OpenAI 兼容）
-# llm:
-#   provider: moonshot
-#   model: moonshot-v1-32k
-
-# 方案 6：智谱 GLM（OpenAI 兼容）
-# llm:
-#   provider: zhipu
-#   model: glm-4-plus
-
-# 方案 7：字节豆包（火山方舟，OpenAI 兼容，需填 endpoint_id）
-# llm:
-#   provider: doubao
-#   model: ep-20241231XXXXXXXX-xxxxx
-
-# 方案 8：本地 Ollama（OpenAI 兼容，免 API Key）
-# llm:
-#   provider: ollama
-#   model: qwen2.5:14b
-#   base_url: http://localhost:11434/v1
-
-# 方案 9：Anthropic Claude（原生协议，非 OpenAI 兼容）
-# llm:
-#   provider: anthropic
-#   model: claude-opus-4-5-20251101
-#   model_fallback: claude-sonnet-4-5-20250929
-
-# 方案 10：飞书原生 AI（通过 lark-cli，企业内部接入）
-# llm:
-#   provider: lark-ai
-#   model: lark-ai-v1
 
 # --- 输出 ---
 output:
