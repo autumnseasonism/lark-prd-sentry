@@ -141,13 +141,13 @@ thresholds:
   comment_confidence: 0.7        # 评论回写置信度阈值
   auto_comment_max: 10           # 单次最多自动评论数
 
-# LLM - 支持多 Agent 应用（Claude/OpenAI/DeepSeek/Qwen/Moonshot/Zhipu/Doubao/Ollama/飞书 AI 等）
+# LLM - 默认走 OpenAI 兼容协议（兼容 OpenAI / DeepSeek / Qwen / 内部 LLM 网关 / Ollama / vLLM 等）
 # provider 可选值：
-#   anthropic | openai | azure | deepseek | qwen | moonshot | zhipu | doubao
+#   openai (默认) | anthropic | azure | deepseek | qwen | moonshot | zhipu | doubao
 #   minimax | baichuan | yi | hunyuan | ollama | vllm | lark-ai | custom
 # 不同 provider 的 API Key 环境变量：
+#   openai    → OPENAI_API_KEY              （默认）
 #   anthropic → ANTHROPIC_API_KEY
-#   openai    → OPENAI_API_KEY
 #   deepseek  → DEEPSEEK_API_KEY
 #   qwen      → DASHSCOPE_API_KEY
 #   moonshot  → MOONSHOT_API_KEY
@@ -156,18 +156,17 @@ thresholds:
 #   ollama    → 可不设
 #   custom    → 从 api_key_env 指定
 llm:
-  provider: anthropic
-  model: claude-opus-4-5-20251101
-  model_fallback: claude-sonnet-4-5-20250929
+  provider: openai                 # 默认走 OpenAI 兼容协议
+  model: gpt-4o
+  model_fallback: gpt-4o-mini
   temperature: 0.2
   max_tokens: 4096
   json_mode: true
   timeout: 120
-  # 下列字段仅 custom / 特殊 provider 需要：
-  # base_url: ""
-  # api_key_env: "MY_API_KEY"
+  # 若使用非 OpenAI 官方的兼容端点（DeepSeek / Qwen / 内部网关等），覆写 base_url：
+  # base_url: "https://your-gateway.example.com/v1"
+  # api_key_env: "MY_CUSTOM_KEY"
   # extra_headers: {}
-  # extra_query: {}
 
 # 输出
 output:

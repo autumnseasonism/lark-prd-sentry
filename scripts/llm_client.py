@@ -167,7 +167,7 @@ class LLMClient:
 
     def __init__(
         self,
-        provider: str = "anthropic",
+        provider: str = "openai",
         model: str | None = None,
         model_fallback: str | None = None,
         base_url: str | None = None,
@@ -468,7 +468,7 @@ def from_config(config: dict, offline_mode: bool = False, verbose: bool = False)
     从 YAML/dict 配置构造 LLMClient。支持旧字段名兼容。
     """
     # 兼容老配置字段名
-    provider = config.get("provider") or config.get("primary") or "anthropic"
+    provider = config.get("provider") or config.get("primary") or "openai"
     model = config.get("model") or config.get("model_primary")
     model_fallback = config.get("model_fallback")
 
@@ -535,7 +535,7 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="LLM Client 测试")
-    parser.add_argument("--provider", default="anthropic", choices=list(PROVIDERS.keys()))
+    parser.add_argument("--provider", default="openai", choices=list(PROVIDERS.keys()))
     parser.add_argument("--model", default=None)
     parser.add_argument("--base-url", default=None)
     parser.add_argument("--prompt", default="用 JSON 输出：{\"greeting\":\"你好\"}，仅 JSON。")

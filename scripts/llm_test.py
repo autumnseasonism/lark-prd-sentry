@@ -66,7 +66,7 @@ def structural_check():
 def mock_check():
     """mock 响应覆盖三种 reviewer prompt。"""
     print("\n━━ Mock 响应覆盖 ━━")
-    client = LLMClient(provider="anthropic", offline_mode=True)
+    client = LLMClient(provider="openai", offline_mode=True)
     cases = [
         ("结构化", "对 PRD 做逐维度审查，维度包括用户场景完整性等"),
         ("历史教训", "你是负责把历史教训注入新 PRD 评审的 AI。历史相似 PRD 及其问题：..."),

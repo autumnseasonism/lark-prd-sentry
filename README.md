@@ -14,7 +14,7 @@ _基于飞书 CLI 的智能 PRD 评审哨兵,把 PRD 评审从「开会前 PM �
 
 ```bash
 # 零配置体验 — 30 秒跑通完整 demo
-git clone https://github.com/YOU/lark-prd-sentry.git && cd lark-prd-sentry
+git clone https://github.com/autumnseasonism/lark-prd-sentry.git && cd lark-prd-sentry
 PRD_SENTRY_OFFLINE=1 python3 scripts/check.py demo
 ```
 
@@ -109,7 +109,7 @@ AI 反馈**逐条挂到 PRD 原文段落**(不是生成独立 Word)。
 无需飞书账号、无需 API Key,就能看到完整效果:
 
 ```bash
-git clone https://github.com/YOU/lark-prd-sentry.git
+git clone https://github.com/autumnseasonism/lark-prd-sentry.git
 cd lark-prd-sentry
 bash scripts/preflight.sh                               # 前置检查
 PRD_SENTRY_OFFLINE=1 python3 scripts/check.py demo      # 运行 demo
@@ -125,12 +125,31 @@ PRD_SENTRY_OFFLINE=1 python3 scripts/check.py demo      # 运行 demo
 
 报告输出到 `out/review-*.md` 和 `out/review-*.json`。
 
-### 真实飞书环境
+### 两种执行模式
+
+| 模式 | 适用场景 | 是否调外部 LLM | 入口脚本 |
+|---|---|---|---|
+| 🤖 **Agent-Native** | 由 Claude Code / Cursor 等 Agent 调用 | ❌ 不调(Agent 自己就是 LLM,避免冗余) | `scripts/gather.py` |
+| 🔧 **Standalone CLI** | PM 自己终端 / CI / 审批流 webhook | ✅ 调(内置 16 provider 统一通道) | `scripts/check.py` · `scripts/pre_review.py` |
+
+### Agent-Native(推荐给 Agent 使用者)
+
+Agent 直接拿数据、自己分析,零冗余 LLM 调用:
 
 ```bash
-# 1. 登录飞书 + 配置 LLM(任选其一 provider)
+python3 scripts/gather.py run --prd-url <url>    # 输出结构化 JSON + 3 个 prompt
+python3 scripts/gather.py demo                    # 离线 demo
+```
+
+Agent 读取 JSON 后,按内嵌的 `_agent_guide` 自己完成分析 → 调 `writers/` 模块落地。
+
+### Standalone CLI(PM 自己跑 / CI / 审批流)
+
+```bash
+# 1. 登录飞书 + 配置 LLM(默认 OpenAI 兼容协议)
 lark-cli auth login
-export ANTHROPIC_API_KEY=sk-ant-...     # 或 DEEPSEEK_API_KEY / OPENAI_API_KEY ...
+export OPENAI_API_KEY=sk-...                 # 或 DEEPSEEK / QWEN / ANTHROPIC 等
+                                              # 自定义网关? 在 prd-sentry.yaml 里改 base_url
 
 # 2. 单次审查
 python3 scripts/check.py run \
@@ -308,9 +327,10 @@ lark-prd-sentry/
 ├── LICENSE                              # MIT
 ├── prd-sentry.yaml.example              # 配置样例(10 种 provider)
 ├── scripts/
+│   ├── gather.py                ★       # Agent-native 数据采集(不调 LLM)
 │   ├── check.py                 ★       # CLI 入口(薄包装)
 │   ├── pre_review.py            ★       # 评审会联动
-│   ├── core.py                  ★       # review_prd() 纯函数主流程
+│   ├── core.py                  ★       # review_prd() 纯函数主流程(standalone)
 │   ├── render.py                        # markdown 渲染
 │   ├── llm_client.py                    # 16 种 LLM provider 统一通道
 │   ├── lark_cli.py                      # lark-cli 封装
