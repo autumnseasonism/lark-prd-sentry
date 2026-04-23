@@ -20,7 +20,7 @@
     "should_trigger": true
   },
   {
-    "query": "能给我演示下这个 PRD 审阅工具长啥样么?我还没申请 API key,先看看离线 demo 吧。",
+    "query": "能给我演示下这个 PRD 审阅工具长啥样么?先跑个离线 demo 让我看看输出格式。",
     "should_trigger": true
   },
   {

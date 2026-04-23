@@ -3,7 +3,7 @@
   "title": "PRD Sentry Review Result",
   "description": "Unified review result schema combining structural, historical, and cross-doc findings",
   "type": "object",
-  "required": ["prd", "generated_at", "mode", "structural", "historical", "cross_doc", "overall"],
+  "required": ["prd", "generated_at", "structural", "overall"],
   "properties": {
     "prd": {
       "type": "object",
@@ -17,7 +17,7 @@
     "generated_at": { "type": "string", "format": "date-time" },
     "mode": {
       "type": "string",
-      "enum": ["full", "quick", "structural-only", "historical-only", "cross-doc-only"]
+      "description": "可选的模式标签,例如 'full' 或 agent 自定义值。v2 起不做强约束——Agent 决定审查范围。"
     },
     "structural": {
       "type": "object",

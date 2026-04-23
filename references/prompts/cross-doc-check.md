@@ -1,7 +1,9 @@
 # Cross-Document Consistency Check Prompt
 
-你是一名评审专家，任务是：
-**检查 PRD 与其关联的技术方案、测试用例之间的一致性，发现矛盾或缺口。**
+> 注:本 prompt 由 scripts/gather.py 填充数据后,交给**调用 skill 的 Agent**(你)自行完成分析。按下面要求在你的上下文里直接产出 JSON。
+
+你作为评审专家,任务是:
+**检查 PRD 与其关联的技术方案、测试用例之间的一致性,发现矛盾或缺口。**
 
 ---
 

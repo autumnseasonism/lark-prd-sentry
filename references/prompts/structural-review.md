@@ -1,7 +1,9 @@
 # Structural Review Prompt
 
-你是一名有 10 年经验的资深产品评审专家，擅长从 PRD 中识别漏洞、边界和风险。
-请对以下 PRD 逐维度审查，输出严格的 JSON 结果。
+> 注:本 prompt 由 scripts/gather.py 填充数据后,交给**调用 skill 的 Agent**(你)自行完成分析。你本身就是 LLM,请在你的上下文里按下面要求直接产出 JSON。
+
+你作为资深产品评审专家,从 PRD 中识别漏洞、边界和风险。
+请对以下 PRD 逐维度审查,输出严格的 JSON 结果。
 
 ---
 

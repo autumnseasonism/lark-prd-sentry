@@ -155,3 +155,39 @@ python3 scripts/write.py render --result result.json --out out/report.md
 ---
 
 **End**:现场按需追问具体模块实现细节。
+
+---
+
+## 🔗 附录 · Agent 如何实现「评审会联动」
+
+v2 移除了 `pre_review.py`,因为它的编排逻辑本来就该由 Agent 负责。
+下面是 Agent 拿 `examples/sample-meeting.json`(或真实日程)做联动的典型流程:
+
+```bash
+# 1. 读日程(真实场景用 lark-cli calendar events get,demo 场景直接读 JSON)
+cat examples/sample-meeting.json | jq '.description'
+# → 里面有 "PRD 链接: offline://examples/sample-prd.md
+#         技术方案: offline://examples/sample-tech-spec.md
+#         测试用例: offline://examples/sample-test-cases.md"
+
+# 2. Agent 解析出 3 个链接,调 gather.py
+python3 scripts/gather.py run \
+  --prd-url   offline://examples/sample-prd.md \
+  --tech-spec offline://examples/sample-tech-spec.md \
+  --test-case offline://examples/sample-test-cases.md \
+  --examples-dir examples/sample-historical \
+  --bugs-file    examples/sample-bugs/bugs.json \
+  --offline > bundle.json
+
+# 3. Agent 自己读 bundle.json 做分析,产出 result.json
+
+# 4. 推 IM 卡片给参会群(sample-meeting.json 里的 chat_id)
+python3 scripts/write.py im-card --prd prd.json --result result.json \
+  --receive-id oc_prd_review_group
+
+# 5. 高风险转待办(assignee 从参会人里派生)
+python3 scripts/write.py tasks --risks top-risks.json \
+  --prd-url offline://examples/sample-prd.md
+```
+
+时间触发(会前 N 小时自动跑)由 Agent 所在的 host(cron / Airflow / IDE agent 的 schedule 能力)负责,不再是 skill 的职责。

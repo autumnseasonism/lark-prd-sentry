@@ -10,8 +10,10 @@ venv/
 
 # 审查输出
 out/
-*.review.md
-*.review.json
+bundle.json
+findings.json
+result.json
+top-risks.json
 
 # 用户配置(非示例)
 prd-sentry.yaml

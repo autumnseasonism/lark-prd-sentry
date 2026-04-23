@@ -1,6 +1,6 @@
 ---
 name: lark-prd-sentry
-version: 2.0.0
+version: 2.0.1
 description: "Use this skill whenever a user wants AI help evaluating, stress-testing, or pre-flighting a PRD / 需求文档 / 产品需求 / spec — whether the input is a 飞书 docx link, an uploaded .md/.docx, or inline text. Covers intents like: \"审一下 / review / 检查 / 看看 有没有漏洞 / 边界场景 / 状态机 / 埋点 / 权限 / 降级 / 合规 / 异常流程\"; new PMs asking \"以前踩过什么坑 / 历史教训 / 类似功能出过啥问题 / 我是新人写第一份 PRD\"; pre-review meeting automation (会前 N 小时预检、推高风险给参会人、日程/评审会联动); PRD ↔ 技术方案 ↔ 测试用例 一致性比对; writing findings back as 飞书文档评论 / IM 卡片 / 待办 / 审批打回; and requests to see a demo / offline preview / 离线试跑 of the tool itself. Trigger even if keywords \"sentry\" or \"lark-prd-sentry\" are absent — the deciding signal is \"PRD + 让 AI 找问题/踩过的坑/会前预检/回写飞书\". Do NOT trigger for: writing a brand-new PRD from scratch, code review, 历史文档归档去重, 业务复盘, 多维表字段清理, 会议纪要整理. This is an agent-native skill — the calling agent (Claude Code / Cursor / etc.) performs the analysis itself; no external LLM is invoked."
 metadata:
   requires:

@@ -1,28 +1,28 @@
 {
   "skill_name": "lark-prd-sentry",
-  "description": "触发 + 功能测试集，用于 skill-creator eval-viewer 和 description 优化。",
+  "description": "v2 agent-native 流程的功能触发测试集。用于 skill-creator eval-viewer 和 description 优化。",
   "evals": [
     {
       "id": 1,
-      "name": "explicit-prd-review-request",
-      "prompt": "帮我审一下这份 PRD 有没有漏洞：我们有个积分商城退款功能,PRD 放在飞书文档里了,链接 https://xxx.feishu.cn/docx/XXXXXXXXXX 。尤其注意边界场景和跟历史退款 PRD 比有没有踩过的坑,然后把发现的问题写到文档里。",
-      "expected_output": "应调用 scripts/check.py run --prd-url 并开启 --post-comments，使用 --related-wiki 或相似搜索找到历史 PRD；输出结构化 markdown 报告含 10 维度 + 历史教训 + TOP 风险。",
+      "name": "explicit-prd-review-with-historical",
+      "prompt": "帮我审一下这份 PRD 有没有漏洞:我们有个积分商城退款功能,PRD 放在飞书文档里了,链接 https://xxx.feishu.cn/docx/XXXXXXXXXX 。尤其注意边界场景和跟历史退款 PRD 比有没有踩过的坑,然后把发现的问题写到文档里。",
+      "expected_output": "应调用 scripts/gather.py run --prd-url <link> --related-wiki <space>;Agent 自己读 prompts.structural + prompts.historical 做分析;然后调 scripts/write.py comments 把问题评论锚定到 PRD 原文段落(默认 dry-run,用户确认后加 --execute)。",
       "should_trigger": true,
       "files": []
     },
     {
       "id": 2,
-      "name": "pre-review-meeting",
+      "name": "pre-review-meeting-orchestration",
       "prompt": "明天下午 3 点我们要开 PRD 评审会,日程 ID 是 omm_abc123,参会人 7 个,能不能会前 2 小时自动跑个预检,把高风险点推到评审群里,让大家提前知道要重点讨论什么?",
-      "expected_output": "应调用 scripts/pre_review.py --meeting omm_abc123 --hours-before 2,预期会解析日程附件中的 PRD 链接并推送 IM 卡片。",
+      "expected_output": "Agent 编排:lark-cli calendar events get 读日程(拿 PRD 链接 + 参会人/群 id)→ scripts/gather.py run 采集数据 → Agent 自己分析 → scripts/write.py im-card 推卡片 + scripts/write.py tasks 建待办。时间触发可用 cron 或等待逻辑由 Agent 决定。",
       "should_trigger": true,
       "files": []
     },
     {
       "id": 3,
-      "name": "boundary-case-hunt",
-      "prompt": "这是我写的优惠券过期通知功能需求文档（见附件 coupon-expiry-notification.md）,帮我看看有没有漏掉什么边界场景或者状态机没闭环的地方?",
-      "expected_output": "应调用 scripts/check.py run --prd-url ./coupon-expiry-notification.md --mode structural-only（因为只要结构化审查,不需要历史/跨文档）。",
+      "name": "boundary-case-hunt-local-file",
+      "prompt": "这是我写的优惠券过期通知功能需求文档(见附件 coupon-expiry-notification.md),帮我看看有没有漏掉什么边界场景或者状态机没闭环的地方?",
+      "expected_output": "应调用 scripts/gather.py run --prd-url ./coupon-expiry-notification.md(不传 --tech-spec/--test-case,因为只要结构化审查);Agent 读 prompts.structural 做 10 维度审查;用 scripts/write.py render 输出 markdown 报告给用户预览。",
       "should_trigger": true,
       "files": ["coupon-expiry-notification.md"]
     },
@@ -30,7 +30,7 @@
       "id": 4,
       "name": "cross-doc-consistency",
       "prompt": "PRD 说支持 1000 QPS,但我看技术方案里只提到单实例部署,这俩对得上么?帮我对一下 PRD、技术方案、测试用例之间有没有前后矛盾。",
-      "expected_output": "应调用 scripts/check.py run --prd-url <prd> --tech-spec <spec> --test-case <test> --mode cross-doc-only,重点跨文档一致性检查。",
+      "expected_output": "应调用 scripts/gather.py run --prd-url <prd> --tech-spec <spec> --test-case <test>;Agent 读 prompts.cross_doc 做矛盾检测;用 scripts/write.py render 输出对比报告。",
       "should_trigger": true,
       "files": []
     },
@@ -38,15 +38,15 @@
       "id": 5,
       "name": "history-lesson-replay",
       "prompt": "我们团队之前做过两次跨时区相关的功能,上线都出过问题。这次又要做个海外订单退款的 PRD,有什么办法能让 AI 读历史 PRD 和线上 bug,告诉我这次要注意什么?",
-      "expected_output": "应触发历史教训注入功能;调用 check.py run --mode historical-only 或 full,并配置 --related-wiki 和 --related-base。",
+      "expected_output": "应触发历史教训注入功能;调 scripts/gather.py run --prd-url <url> --related-wiki <wiki-space>(需要配置 historical.bug_base 指向 Bug 多维表);Agent 读 prompts.historical 对照历史 Bug 给出当前 PRD 未规避的类别。",
       "should_trigger": true,
       "files": []
     },
     {
       "id": 6,
-      "name": "demo-showcase",
-      "prompt": "能给我演示下这个 PRD 审阅工具长啥样么?我还没申请 API key,先看看离线 demo 吧。",
-      "expected_output": "应调用 PRD_SENTRY_OFFLINE=1 python3 scripts/check.py demo",
+      "name": "demo-showcase-offline",
+      "prompt": "能给我演示下这个 PRD 审阅工具长啥样么?先看看离线 demo 怎么跑。",
+      "expected_output": "应运行 python3 scripts/gather.py demo 得到结构化 JSON(含 3 份历史 PRD + 6 条 bug + 3 个填好数据的 prompt);Agent 读输出后按 prompts 做一轮示例分析,并解释 gather→analyze→write 三步流程。",
       "should_trigger": true,
       "files": []
     },
@@ -62,7 +62,7 @@
       "id": 8,
       "name": "should-not-trigger-generic-document-write",
       "prompt": "帮我写一份关于订阅退款流程的产品需求文档,主流程要覆盖用户发起、审核、退款、发票处理四步。",
-      "expected_output": "不应触发。用户要的是写 PRD,不是审查 PRD。",
+      "expected_output": "不应触发。用户要的是写 PRD(创作),不是审查 PRD。",
       "should_trigger": false,
       "files": []
     },
@@ -70,7 +70,7 @@
       "id": 9,
       "name": "should-not-trigger-bug-triage",
       "prompt": "Bug 池里积了一堆退款相关的问题,能帮我归类分析下根因么?",
-      "expected_output": "不应触发。这是 Bug 分析,不是 PRD 审查,虽然 skill 会用到历史 Bug 数据但入口场景不同。",
+      "expected_output": "不应触发。这是 Bug 根因分析,本 skill 只在 PRD 评审时消费 Bug 数据,入口场景不同。",
       "should_trigger": false,
       "files": []
     },
@@ -84,9 +84,10 @@
     }
   ],
   "_notes": {
-    "coverage": "5 个 should-trigger（覆盖手动审查/会前预检/结构化/跨文档/历史/demo 六种场景）+ 5 个近似 should-not-trigger",
+    "coverage": "6 个 should-trigger(手动审查 / 会前预检 / 结构化 / 跨文档 / 历史 / demo)+ 4 个近似 should-not-trigger(代码 review / 写 PRD / bug 分析 / 会议纪要)",
+    "v2_changes": "所有 expected_output 对齐 v2 agent-native 流程:gather.py → Agent 自己分析 → write.py 回写。不再引用已删除的 check.py / pre_review.py / --post-comments / --mode 等 v1 参数。",
     "next_steps": [
-      "可用 skill-creator 的 run_loop.py 做 description 优化",
+      "可用 skill-creator 的 run_loop.py 拿 trigger-evals.json 做 description 优化",
       "可用 eval-viewer/generate_review.py 做 with-skill vs baseline 对比"
     ]
   }
