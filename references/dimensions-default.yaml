@@ -1,0 +1,182 @@
+# Lark PRD Sentry - 默认审查维度
+# 可通过在工作目录放 prd-sentry.yaml 覆盖
+version: "1.0"
+
+dimensions:
+  - id: user_scenario_completeness
+    name: 用户场景完整性
+    weight: high
+    description: 主流程、异常流、边界场景是否完整
+    checks:
+      - 是否清晰定义了用户角色和目标
+      - 主流程是否有完整的步骤描述
+      - 是否列举了异常场景（失败/中断/超时）
+      - 是否考虑了边界场景（空数据/极值/并发）
+      - 每个场景是否有明确的前置条件和后置结果
+
+  - id: state_machine_closure
+    name: 状态机闭环
+    weight: high
+    description: 对象状态定义是否完整且每个状态可达可离开
+    checks:
+      - 是否枚举了所有可能的状态
+      - 每个状态是否有明确的入口条件
+      - 每个状态是否有明确的出口路径
+      - 是否存在孤岛状态（不可达或不可离开）
+      - 是否定义了状态迁移的触发条件
+
+  - id: data_and_tracking
+    name: 数据与埋点
+    weight: medium
+    description: 数据模型、埋点、数据链路是否明确
+    checks:
+      - 是否定义了涉及的数据实体及字段
+      - 是否明确了埋点事件和参数
+      - 数据存储位置和生命周期是否明确
+      - 是否有数据一致性要求说明
+      - 数据回溯/报表需求是否考虑
+
+  - id: permission_and_role
+    name: 权限与角色矩阵
+    weight: high
+    description: 每个角色可执行的动作是否明确
+    checks:
+      - 是否列出了所有涉及的角色
+      - 每个角色可执行的动作是否有清单
+      - 是否有跨角色协作场景说明
+      - 敏感操作是否有二次确认/审批
+      - 超级管理员/系统角色的边界是否清晰
+
+  - id: performance_and_capacity
+    name: 性能与容量
+    weight: medium
+    description: 性能指标、并发、容量假设是否有量化说明
+    checks:
+      - 是否有 QPS / TPS / 响应时间目标
+      - 是否说明了数据规模假设
+      - 是否考虑了峰值场景
+      - 是否有缓存/限流策略
+      - 异步/同步的选择是否有说明
+
+  - id: security_compliance_privacy
+    name: 合规安全与隐私
+    weight: high
+    description: 敏感数据处理、合规要求、安全措施
+    checks:
+      - 是否涉及敏感数据（PII/支付/健康）
+      - 数据传输和存储是否有加密要求
+      - 是否有审计日志要求
+      - 是否满足行业合规（GDPR/等保/PCI）
+      - 第三方集成的数据边界是否清晰
+
+  - id: dependencies_and_prerequisites
+    name: 依赖与前置条件
+    weight: medium
+    description: 上下游依赖、版本约束、前置条件
+    checks:
+      - 是否列出了所有外部系统依赖
+      - 是否说明了依赖方的 SLA 要求
+      - 是否有版本兼容性要求
+      - 是否考虑了依赖不可用的降级
+      - 对现有系统的影响是否评估
+
+  - id: rollback_and_degradation
+    name: 回滚与降级
+    weight: medium
+    description: 失败降级、灰度、回滚方案
+    checks:
+      - 是否有灰度发布计划
+      - 是否有明确的回滚策略
+      - 核心链路是否有降级方案
+      - 是否定义了熔断/限流条件
+      - 是否有数据修复/补偿机制
+
+  - id: success_metrics
+    name: 成功指标
+    weight: medium
+    description: 指标是否 SMART（具体/可测/可达/相关/有时限）
+    checks:
+      - 是否有量化的成功指标
+      - 指标是否可测量
+      - 是否有北极星指标或主指标
+      - 是否明确了数据采集方式
+      - 是否有指标目标值和时间窗口
+
+  - id: i18n_and_multiplatform
+    name: 国际化与多端
+    weight: low
+    description: 多语言、多端、多设备一致性
+    checks:
+      - 是否需要多语言支持
+      - 不同端（Web/iOS/Android/小程序）行为是否一致
+      - 时区/货币/日期格式是否考虑
+      - 是否有多端能力差异说明
+      - 是否考虑 RTL 语言 / 无障碍
+
+# 历史复盘数据源配置
+historical:
+  # 到哪里搜历史 PRD
+  wiki_spaces: []
+  # Bug 多维表
+  bug_base:
+    app_token: ""
+    table_id: ""
+    linked_prd_field: "关联 PRD"
+    severity_field: "级别"
+    root_cause_field: "根因"
+    title_field: "标题"
+  max_similar_prds: 5
+  similarity_method: keyword  # keyword | embedding | hybrid
+
+# 跨文档一致性校验数据源
+cross_doc:
+  tech_spec_link_field: "技术方案"
+  test_case_link_field: "测试用例"
+  design_link_field: "设计稿"
+
+# 阈值
+thresholds:
+  severe_missing_ratio: 0.3      # 超过 30% 维度 ❌ 则审批流打回
+  high_risk_task_count: 3        # 生成 TOP N 待办
+  comment_confidence: 0.7        # 评论回写置信度阈值
+  auto_comment_max: 10           # 单次最多自动评论数
+
+# LLM - 支持多 Agent 应用（Claude/OpenAI/DeepSeek/Qwen/Moonshot/Zhipu/Doubao/Ollama/飞书 AI 等）
+# provider 可选值：
+#   anthropic | openai | azure | deepseek | qwen | moonshot | zhipu | doubao
+#   minimax | baichuan | yi | hunyuan | ollama | vllm | lark-ai | custom
+# 不同 provider 的 API Key 环境变量：
+#   anthropic → ANTHROPIC_API_KEY
+#   openai    → OPENAI_API_KEY
+#   deepseek  → DEEPSEEK_API_KEY
+#   qwen      → DASHSCOPE_API_KEY
+#   moonshot  → MOONSHOT_API_KEY
+#   zhipu     → ZHIPUAI_API_KEY
+#   doubao    → ARK_API_KEY
+#   ollama    → 可不设
+#   custom    → 从 api_key_env 指定
+llm:
+  provider: anthropic
+  model: claude-opus-4-5-20251101
+  model_fallback: claude-sonnet-4-5-20250929
+  temperature: 0.2
+  max_tokens: 4096
+  json_mode: true
+  timeout: 120
+  # 下列字段仅 custom / 特殊 provider 需要：
+  # base_url: ""
+  # api_key_env: "MY_API_KEY"
+  # extra_headers: {}
+  # extra_query: {}
+
+# 输出
+output:
+  default_format: markdown       # markdown | json | lark-card
+  report_dir: ./out/
+  task_assignee_rules:
+    - dimension: data_and_tracking
+      assignee_role: data_pm
+    - dimension: security_compliance_privacy
+      assignee_role: security_liaison
+    - dimension: performance_and_capacity
+      assignee_role: tech_lead

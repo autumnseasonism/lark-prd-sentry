@@ -1,0 +1,59 @@
+{
+  "description": "模拟飞书 Bug 多维表导出数据，每条 Bug 关联一份历史 PRD",
+  "records": [
+    {
+      "bug_id": "Bug-2024-0312",
+      "title": "会员退款 24h 倒计时跨时区异常",
+      "level": "P1",
+      "linked_prd": "会员退款-v2",
+      "root_cause": "倒计时基于服务器时区计算，东八区用户跨日边界触发提前过期",
+      "status": "已修复",
+      "loss_estimate": "客诉 200+、资损 0"
+    },
+    {
+      "bug_id": "Bug-2024-0415",
+      "title": "客户端重试导致会员退款重复执行",
+      "level": "P0",
+      "linked_prd": "会员退款-v2",
+      "root_cause": "支付网关调用无幂等键，用户快速双击触发两次退款",
+      "status": "已修复",
+      "loss_estimate": "资损 1.2 万元"
+    },
+    {
+      "bug_id": "Ticket-2024-0521",
+      "title": "跨日边界发起退款日期显示错误",
+      "level": "P2",
+      "linked_prd": "订单取消退款-v1.5",
+      "root_cause": "前端展示使用服务器时间，未按用户时区转换",
+      "status": "已修复",
+      "loss_estimate": "无资损，客诉 30 余条"
+    },
+    {
+      "bug_id": "Bug-2024-0602",
+      "title": "支付网关超时导致订单取消重复退款",
+      "level": "P1",
+      "linked_prd": "订单取消退款-v1.5",
+      "root_cause": "超时重试未使用幂等键",
+      "status": "已修复",
+      "loss_estimate": "资损 8000 元"
+    },
+    {
+      "bug_id": "Bug-2024-0709",
+      "title": "商家部分退款后发票金额对不上",
+      "level": "P2",
+      "linked_prd": "商家后台退款-v3",
+      "root_cause": "PRD 未定义部分退款的发票冲红规则，系统按原发票金额开票",
+      "status": "已修复",
+      "loss_estimate": "财务对账失败，月末返工 2 天"
+    },
+    {
+      "bug_id": "Incident-2024-0822",
+      "title": "普通客服越权审核 5 万元大额退款",
+      "level": "P1",
+      "linked_prd": "会员退款-v2",
+      "root_cause": "审核权限未按金额分级，所有客服均可审核任意金额",
+      "status": "已修复",
+      "loss_estimate": "风控追回，业务流程停机整改 1 天"
+    }
+  ]
+}

@@ -1,0 +1,261 @@
+{
+  "_comment": "Demo 用的 mock LLM 响应。仅用于 examples/sample-prd.md 的离线演示。真实 PRD 审查请设置 ANTHROPIC_API_KEY 或其他 provider 的 key。",
+  "_scope": "covers-sample-prd-only",
+  "_route_by_keywords": {
+    "structural": ["逐维度审查", "结构化审查", "审查维度", "用户场景完整性", "state_machine_closure"],
+    "historical": ["历史教训", "历史相似 PRD", "lesson_categories", "从历史 Bug", "历史上线后"],
+    "cross_doc": ["跨文档", "inconsistencies", "coverage_ratio"]
+  },
+  "structural": {
+    "dimensions": [
+      {
+        "id": "user_scenario_completeness",
+        "name": "用户场景完整性",
+        "status": "weak",
+        "score": 70,
+        "findings": [
+          {
+            "issue": "未覆盖退款金额超过原订单金额的异常场景",
+            "anchor_text": "用户发起退款申请后，系统需在 24 小时内完成审核。",
+            "suggestion": "在 3.2 节补充「退款金额校验失败」的异常流：当用户发起退款金额 > 原订单金额时如何处理",
+            "confidence": 0.85,
+            "severity": "high"
+          },
+          {
+            "issue": "未定义用户撤销退款申请的流程",
+            "anchor_text": "用户可在退款状态页查看审核进度。",
+            "suggestion": "增加「用户撤销退款申请」场景说明",
+            "confidence": 0.75,
+            "severity": "medium"
+          }
+        ]
+      },
+      {
+        "id": "state_machine_closure",
+        "name": "状态机闭环",
+        "status": "weak",
+        "score": 65,
+        "findings": [
+          {
+            "issue": "退款状态「审核中」无超时出口路径",
+            "anchor_text": "审核通过后订单状态变更为「已退款」。",
+            "suggestion": "补充审核超时自动处理逻辑（如 72h 未审核自动进入人工介入状态）",
+            "confidence": 0.9,
+            "severity": "high"
+          }
+        ]
+      },
+      {
+        "id": "data_and_tracking",
+        "name": "数据与埋点",
+        "status": "missing",
+        "score": 20,
+        "findings": [
+          {
+            "issue": "PRD 中完全未提及埋点和数据采集需求",
+            "anchor_text": "",
+            "suggestion": "补充「数据与埋点」章节：核心漏斗事件（发起/审核/完成/失败）、关键参数",
+            "confidence": 0.95,
+            "severity": "high"
+          }
+        ]
+      },
+      {
+        "id": "permission_and_role",
+        "name": "权限与角色矩阵",
+        "status": "weak",
+        "score": 60,
+        "findings": [
+          {
+            "issue": "未明确客服与财务审核的权限边界",
+            "anchor_text": "审核人员可在后台审核退款申请。",
+            "suggestion": "补充「审核人员」具体分为哪些角色，各自的审核金额上限",
+            "confidence": 0.8,
+            "severity": "medium"
+          }
+        ]
+      },
+      {
+        "id": "performance_and_capacity",
+        "name": "性能与容量",
+        "status": "missing",
+        "score": 30,
+        "findings": [
+          {
+            "issue": "无并发与性能指标说明",
+            "anchor_text": "",
+            "suggestion": "补充预期 QPS、日均退款单量、峰值场景下的响应时间要求",
+            "confidence": 0.85,
+            "severity": "medium"
+          }
+        ]
+      },
+      {
+        "id": "security_compliance_privacy",
+        "name": "合规安全与隐私",
+        "status": "weak",
+        "score": 55,
+        "findings": [
+          {
+            "issue": "涉及支付退款但未说明审计日志要求",
+            "anchor_text": "审核通过后系统自动调用支付网关执行退款。",
+            "suggestion": "补充：所有退款审核操作需记录审计日志，日志保留 3 年符合金融合规",
+            "confidence": 0.85,
+            "severity": "high"
+          }
+        ]
+      },
+      {
+        "id": "dependencies_and_prerequisites",
+        "name": "依赖与前置条件",
+        "status": "weak",
+        "score": 60,
+        "findings": [
+          {
+            "issue": "未说明支付网关不可用时的处理",
+            "anchor_text": "系统自动调用支付网关执行退款。",
+            "suggestion": "补充支付网关降级策略：失败重试次数、超时阈值、人工介入路径",
+            "confidence": 0.8,
+            "severity": "high"
+          }
+        ]
+      },
+      {
+        "id": "rollback_and_degradation",
+        "name": "回滚与降级",
+        "status": "missing",
+        "score": 25,
+        "findings": [
+          {
+            "issue": "未提及灰度发布和回滚方案",
+            "anchor_text": "",
+            "suggestion": "补充：按商户维度灰度、遇到问题时的回滚操作步骤",
+            "confidence": 0.9,
+            "severity": "medium"
+          }
+        ]
+      },
+      {
+        "id": "success_metrics",
+        "name": "成功指标",
+        "status": "weak",
+        "score": 50,
+        "findings": [
+          {
+            "issue": "指标目标值与时间窗口不具体",
+            "anchor_text": "提升退款处理效率和用户满意度。",
+            "suggestion": "改为 SMART 指标：如「Q3 末退款 24h 处理率达 95%，用户 NPS 提升 5 分」",
+            "confidence": 0.85,
+            "severity": "medium"
+          }
+        ]
+      },
+      {
+        "id": "i18n_and_multiplatform",
+        "name": "国际化与多端",
+        "status": "pass",
+        "score": 85,
+        "findings": []
+      }
+    ],
+    "summary": "PRD 整体覆盖了核心退款流程，但在数据埋点、性能容量、回滚方案三个维度严重缺失，状态机闭环和异常场景存在关键漏洞，建议重点补强后再进入评审。",
+    "overall_score": 56,
+    "severe_missing_count": 3
+  },
+  "historical": {
+    "lesson_categories": [
+      {
+        "category": "跨时区时间戳处理",
+        "category_description": "涉及时间判断的业务在跨时区场景下产生逻辑错误",
+        "historical_evidence": [
+          "《会员退款 v2》上线后 P1 故障：用户所在时区与服务器时区不一致导致 24h 审核倒计时提前触发（Bug-2024-0312）",
+          "《订单取消退款 v1.5》工单：东八区用户在跨日边界发起退款导致日期显示错误（Ticket-2024-0521）"
+        ],
+        "coverage_in_current_prd": "missing",
+        "evidence_in_current_prd": "",
+        "anchor_text": "系统需在 24 小时内完成审核",
+        "recommendation": "在 3.2 节明确：所有时间判断使用 UTC 存储，展示时按用户时区转换；24h 审核倒计时应基于订单创建时的用户时区",
+        "severity": "high",
+        "confidence": 0.9
+      },
+      {
+        "category": "并发退款幂等性",
+        "category_description": "用户快速多次点击或系统重试导致重复退款",
+        "historical_evidence": [
+          "《会员退款 v2》：客户端重试导致一笔订单退款两次，资损 1.2 万元（Bug-2024-0415）",
+          "《订单取消退款 v1.5》：支付网关超时后重复调用（Bug-2024-0602）"
+        ],
+        "coverage_in_current_prd": "partial",
+        "evidence_in_current_prd": "审核通过后系统自动调用支付网关执行退款。",
+        "anchor_text": "系统自动调用支付网关执行退款",
+        "recommendation": "虽然提到了自动调用，但未说明幂等性保证。建议补充：使用退款请求号作为幂等键，网关超时重试不会重复扣款",
+        "severity": "high",
+        "confidence": 0.85
+      },
+      {
+        "category": "部分退款后的发票/账单冲红",
+        "category_description": "部分金额退款后，用户已开具的发票需要做冲红或部分冲红处理",
+        "historical_evidence": [
+          "《商家后台退款 v3》：部分退款后发票金额与实际不符，财务对账失败（Bug-2024-0709）"
+        ],
+        "coverage_in_current_prd": "missing",
+        "evidence_in_current_prd": "",
+        "anchor_text": "",
+        "recommendation": "补充：支持部分退款时，自动触发发票冲红流程；未开票部分退款后直接按实际金额开票",
+        "severity": "medium",
+        "confidence": 0.75
+      },
+      {
+        "category": "权限审核金额分级",
+        "category_description": "审核权限未按金额分级导致一线客服越权审核大额退款",
+        "historical_evidence": [
+          "《会员退款 v2》：普通客服审核了单笔 5 万元退款，事后被风控追溯（Incident-2024-0822）"
+        ],
+        "coverage_in_current_prd": "partial",
+        "evidence_in_current_prd": "审核人员可在后台审核退款申请。",
+        "anchor_text": "审核人员可在后台审核退款申请",
+        "recommendation": "明确不同级别审核人员的金额上限：如客服 ≤1000、主管 ≤10000、财务 ≥10000",
+        "severity": "high",
+        "confidence": 0.8
+      }
+    ],
+    "summary": "历史 3 份相似 PRD 上线后共暴露 4 类高频问题，当前 PRD 对『跨时区』和『发票冲红』完全未覆盖，『幂等性』和『权限分级』覆盖不完整，建议重点补强这 4 类历史坑。",
+    "missing_categories_count": 2
+  },
+  "cross_doc": {
+    "inconsistencies": [
+      {
+        "type": "ability_mismatch",
+        "prd_excerpt": "系统需支持 1000 单/分钟的退款处理峰值",
+        "other_doc": "tech_spec",
+        "other_excerpt": "退款服务采用单实例部署，MySQL 单写",
+        "description": "PRD 要求 1000 单/分钟峰值，但技术方案为单实例单库，容量不足",
+        "impact": "大促期间系统可能崩溃",
+        "recommendation": "技术方案升级为多实例 + 分库分表",
+        "severity": "high",
+        "confidence": 0.85
+      },
+      {
+        "type": "scenario_gap",
+        "prd_excerpt": "用户可发起部分退款，金额不超过原订单金额",
+        "other_doc": "test_case",
+        "other_excerpt": "未找到对应内容",
+        "description": "PRD 列出的部分退款场景在测试用例中没有对应用例",
+        "impact": "部分退款场景可能带病上线",
+        "recommendation": "测试用例补充 3 条：部分退款正常流、金额超限、多次部分退款累计",
+        "severity": "medium",
+        "confidence": 0.9
+      }
+    ],
+    "summary": "检测到 2 个跨文档矛盾：技术方案容量不匹配 PRD 要求，测试用例对部分退款场景覆盖不全。",
+    "coverage_ratio": {
+      "prd_scenarios_total": 8,
+      "prd_scenarios_in_test": 6,
+      "test_coverage_percent": 75.0
+    }
+  },
+  "_fallback": {
+    "warning": "mock 未匹配到合适的响应类型。此数据仅覆盖 examples/sample-prd.md 的 demo 场景；对真实 PRD 请配置 LLM API Key（如 ANTHROPIC_API_KEY）使用真实模型。",
+    "suggestion": "如需自己的 mock 响应，设置环境变量 PRD_SENTRY_MOCK_FILE=/path/to/your-mock.json"
+  }
+}

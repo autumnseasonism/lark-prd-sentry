@@ -1,0 +1,16 @@
+{
+  "description": "模拟飞书日程：积分商城退款 PRD 评审会",
+  "event_id": "mock_event_20260423_1400",
+  "summary": "积分商城退款功能 PRD 评审会",
+  "start_time": "2026-04-23T14:00:00+08:00",
+  "end_time": "2026-04-23T15:00:00+08:00",
+  "description": "PRD 链接: offline://examples/sample-prd.md\n技术方案: offline://examples/sample-tech-spec.md\n测试用例: offline://examples/sample-test-cases.md",
+  "attendees": [
+    {"open_id": "ou_pm_xiaoming", "name": "产品-小明", "role": "PM"},
+    {"open_id": "ou_be_tom", "name": "后端-Tom", "role": "Backend"},
+    {"open_id": "ou_fe_lisa", "name": "前端-Lisa", "role": "Frontend"},
+    {"open_id": "ou_qa_jerry", "name": "测试-Jerry", "role": "QA"},
+    {"open_id": "ou_lead_wang", "name": "技术-老王", "role": "TechLead"}
+  ],
+  "chat_id": "oc_prd_review_group"
+}

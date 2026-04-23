@@ -1,0 +1,117 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PRD Sentry Review Result",
+  "description": "Unified review result schema combining structural, historical, and cross-doc findings",
+  "type": "object",
+  "required": ["prd", "generated_at", "mode", "structural", "historical", "cross_doc", "overall"],
+  "properties": {
+    "prd": {
+      "type": "object",
+      "properties": {
+        "url": { "type": "string" },
+        "title": { "type": "string" },
+        "doc_id": { "type": "string" },
+        "word_count": { "type": "integer" }
+      }
+    },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "mode": {
+      "type": "string",
+      "enum": ["full", "quick", "structural-only", "historical-only", "cross-doc-only"]
+    },
+    "structural": {
+      "type": "object",
+      "properties": {
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "status", "findings"],
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "status": { "enum": ["pass", "weak", "missing"] },
+              "score": { "type": "number" },
+              "findings": {
+                "type": "array",
+                "items": { "$ref": "#/definitions/finding" }
+              }
+            }
+          }
+        },
+        "summary": { "type": "string" },
+        "overall_score": { "type": "number" },
+        "severe_missing_count": { "type": "integer" }
+      }
+    },
+    "historical": {
+      "type": "object",
+      "properties": {
+        "lesson_categories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "category": { "type": "string" },
+              "historical_evidence": { "type": "array", "items": { "type": "string" } },
+              "coverage_in_current_prd": { "enum": ["covered", "partial", "missing"] },
+              "evidence_in_current_prd": { "type": "string" },
+              "anchor_text": { "type": "string" },
+              "recommendation": { "type": "string" },
+              "severity": { "enum": ["low", "medium", "high"] },
+              "confidence": { "type": "number" }
+            }
+          }
+        },
+        "summary": { "type": "string" },
+        "missing_categories_count": { "type": "integer" }
+      }
+    },
+    "cross_doc": {
+      "type": "object",
+      "properties": {
+        "inconsistencies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": { "enum": ["ability_mismatch", "scenario_gap", "data_mismatch", "timing_mismatch", "dependency_mismatch"] },
+              "prd_excerpt": { "type": "string" },
+              "other_doc": { "type": "string" },
+              "other_excerpt": { "type": "string" },
+              "description": { "type": "string" },
+              "impact": { "type": "string" },
+              "recommendation": { "type": "string" },
+              "severity": { "enum": ["low", "medium", "high"] },
+              "confidence": { "type": "number" }
+            }
+          }
+        },
+        "summary": { "type": "string" },
+        "coverage_ratio": { "type": "object" }
+      }
+    },
+    "overall": {
+      "type": "object",
+      "properties": {
+        "verdict": { "enum": ["pass", "needs_revision", "blocked"] },
+        "top_risks": { "type": "array", "items": { "$ref": "#/definitions/finding" } },
+        "recommendations_summary": { "type": "string" }
+      }
+    }
+  },
+  "definitions": {
+    "finding": {
+      "type": "object",
+      "required": ["issue", "severity", "confidence"],
+      "properties": {
+        "issue": { "type": "string" },
+        "anchor_text": { "type": "string" },
+        "suggestion": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "severity": { "enum": ["low", "medium", "high"] },
+        "dimension_id": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,93 @@
+# 示例配置 - 拷贝为 prd-sentry.yaml 后修改
+# 完整字段见 references/dimensions-default.yaml
+
+# --- 历史复盘数据源 ---
+historical:
+  wiki_spaces:
+    - space_id: "7394028947298712345"   # 公司产品知识库 space_id
+      name: "产品需求池"
+  bug_base:
+    app_token: "bascnXXXXXXXXXXXXX"
+    table_id: "tblXXXXXXXX"
+    linked_prd_field: "关联 PRD"
+    severity_field: "级别"
+    root_cause_field: "根因"
+  max_similar_prds: 5
+
+# --- 阈值 ---
+thresholds:
+  severe_missing_ratio: 0.3
+  high_risk_task_count: 3
+  comment_confidence: 0.75
+  auto_comment_max: 8
+
+# --- LLM（多 provider 任选其一，取消注释）---
+
+# 方案 1：Anthropic Claude（默认，效果最好）
+llm:
+  provider: anthropic
+  model: claude-opus-4-5-20251101
+  model_fallback: claude-sonnet-4-5-20250929
+  temperature: 0.2
+  max_tokens: 4096
+
+# 方案 2：OpenAI GPT
+# llm:
+#   provider: openai
+#   model: gpt-4o
+#   model_fallback: gpt-4o-mini
+
+# 方案 3：DeepSeek（性价比首选）
+# llm:
+#   provider: deepseek
+#   model: deepseek-chat
+
+# 方案 4：通义千问（阿里云）
+# llm:
+#   provider: qwen
+#   model: qwen-max
+
+# 方案 5：月之暗面 Kimi
+# llm:
+#   provider: moonshot
+#   model: moonshot-v1-32k
+
+# 方案 6：智谱 GLM
+# llm:
+#   provider: zhipu
+#   model: glm-4-plus
+
+# 方案 7：字节豆包（火山方舟需填 endpoint_id）
+# llm:
+#   provider: doubao
+#   model: ep-20241231XXXXXXXX-xxxxx
+
+# 方案 8：本地 Ollama（免 API Key）
+# llm:
+#   provider: ollama
+#   model: qwen2.5:14b
+#   base_url: http://localhost:11434/v1
+
+# 方案 9：飞书原生 AI（最"原生"，但能力依赖企业 AI 应用接入）
+# llm:
+#   provider: lark-ai
+#   model: lark-ai-v1
+
+# 方案 10：自建 OpenAI 兼容服务（vLLM / LMDeploy / 自托管）
+# llm:
+#   provider: custom
+#   model: your-model-name
+#   base_url: https://llm.your-company.com/v1
+#   api_key_env: COMPANY_LLM_KEY
+#   extra_headers:
+#     X-Team: "product"
+
+# --- 输出 ---
+output:
+  task_assignee_rules:
+    - dimension: data_and_tracking
+      assignee_role: "ou_data_pm_xxx"
+    - dimension: security_compliance_privacy
+      assignee_role: "ou_security_xxx"
+    - dimension: performance_and_capacity
+      assignee_role: "ou_tech_lead_xxx"

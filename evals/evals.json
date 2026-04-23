@@ -1,0 +1,93 @@
+{
+  "skill_name": "lark-prd-sentry",
+  "description": "触发 + 功能测试集，用于 skill-creator eval-viewer 和 description 优化。",
+  "evals": [
+    {
+      "id": 1,
+      "name": "explicit-prd-review-request",
+      "prompt": "帮我审一下这份 PRD 有没有漏洞：我们有个积分商城退款功能,PRD 放在飞书文档里了,链接 https://xxx.feishu.cn/docx/XXXXXXXXXX 。尤其注意边界场景和跟历史退款 PRD 比有没有踩过的坑,然后把发现的问题写到文档里。",
+      "expected_output": "应调用 scripts/check.py run --prd-url 并开启 --post-comments，使用 --related-wiki 或相似搜索找到历史 PRD；输出结构化 markdown 报告含 10 维度 + 历史教训 + TOP 风险。",
+      "should_trigger": true,
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "pre-review-meeting",
+      "prompt": "明天下午 3 点我们要开 PRD 评审会,日程 ID 是 omm_abc123,参会人 7 个,能不能会前 2 小时自动跑个预检,把高风险点推到评审群里,让大家提前知道要重点讨论什么?",
+      "expected_output": "应调用 scripts/pre_review.py --meeting omm_abc123 --hours-before 2,预期会解析日程附件中的 PRD 链接并推送 IM 卡片。",
+      "should_trigger": true,
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "boundary-case-hunt",
+      "prompt": "这是我写的优惠券过期通知功能需求文档（见附件 coupon-expiry-notification.md）,帮我看看有没有漏掉什么边界场景或者状态机没闭环的地方?",
+      "expected_output": "应调用 scripts/check.py run --prd-url ./coupon-expiry-notification.md --mode structural-only（因为只要结构化审查,不需要历史/跨文档）。",
+      "should_trigger": true,
+      "files": ["coupon-expiry-notification.md"]
+    },
+    {
+      "id": 4,
+      "name": "cross-doc-consistency",
+      "prompt": "PRD 说支持 1000 QPS,但我看技术方案里只提到单实例部署,这俩对得上么?帮我对一下 PRD、技术方案、测试用例之间有没有前后矛盾。",
+      "expected_output": "应调用 scripts/check.py run --prd-url <prd> --tech-spec <spec> --test-case <test> --mode cross-doc-only,重点跨文档一致性检查。",
+      "should_trigger": true,
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "history-lesson-replay",
+      "prompt": "我们团队之前做过两次跨时区相关的功能,上线都出过问题。这次又要做个海外订单退款的 PRD,有什么办法能让 AI 读历史 PRD 和线上 bug,告诉我这次要注意什么?",
+      "expected_output": "应触发历史教训注入功能;调用 check.py run --mode historical-only 或 full,并配置 --related-wiki 和 --related-base。",
+      "should_trigger": true,
+      "files": []
+    },
+    {
+      "id": 6,
+      "name": "demo-showcase",
+      "prompt": "能给我演示下这个 PRD 审阅工具长啥样么?我还没申请 API key,先看看离线 demo 吧。",
+      "expected_output": "应调用 PRD_SENTRY_OFFLINE=1 python3 scripts/check.py demo",
+      "should_trigger": true,
+      "files": []
+    },
+    {
+      "id": 7,
+      "name": "should-not-trigger-code-review",
+      "prompt": "帮我 review 下这个 Python 函数,看有没有 bug。",
+      "expected_output": "不应触发。这是代码审查,不是 PRD 审查——关键字「review」「bug」是近似词但场景完全不同。",
+      "should_trigger": false,
+      "files": []
+    },
+    {
+      "id": 8,
+      "name": "should-not-trigger-generic-document-write",
+      "prompt": "帮我写一份关于订阅退款流程的产品需求文档,主流程要覆盖用户发起、审核、退款、发票处理四步。",
+      "expected_output": "不应触发。用户要的是写 PRD,不是审查 PRD。",
+      "should_trigger": false,
+      "files": []
+    },
+    {
+      "id": 9,
+      "name": "should-not-trigger-bug-triage",
+      "prompt": "Bug 池里积了一堆退款相关的问题,能帮我归类分析下根因么?",
+      "expected_output": "不应触发。这是 Bug 分析,不是 PRD 审查,虽然 skill 会用到历史 Bug 数据但入口场景不同。",
+      "should_trigger": false,
+      "files": []
+    },
+    {
+      "id": 10,
+      "name": "should-not-trigger-meeting-minutes",
+      "prompt": "刚开完 PRD 评审会,帮我整理下会议纪要,哪些问题需要跟进、哪些已决策。",
+      "expected_output": "不应触发。这是会议纪要整理,应走 lark-minutes 或 lark-workflow-meeting-summary。",
+      "should_trigger": false,
+      "files": []
+    }
+  ],
+  "_notes": {
+    "coverage": "5 个 should-trigger（覆盖手动审查/会前预检/结构化/跨文档/历史/demo 六种场景）+ 5 个近似 should-not-trigger",
+    "next_steps": [
+      "可用 skill-creator 的 run_loop.py 做 description 优化",
+      "可用 eval-viewer/generate_review.py 做 with-skill vs baseline 对比"
+    ]
+  }
+}

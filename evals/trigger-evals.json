@@ -1,0 +1,66 @@
+[
+  {
+    "query": "帮我审一下这份 PRD 有没有漏洞：我们有个积分商城退款功能,PRD 放在飞书文档里了,链接 https://xxx.feishu.cn/docx/XXXXXXXXXX 。尤其注意边界场景和跟历史退款 PRD 比有没有踩过的坑,然后把发现的问题写到文档里。",
+    "should_trigger": true
+  },
+  {
+    "query": "明天下午 3 点我们要开 PRD 评审会,日程 ID 是 omm_abc123,参会人 7 个,能不能会前 2 小时自动跑个预检,把高风险点推到评审群里,让大家提前知道要重点讨论什么?",
+    "should_trigger": true
+  },
+  {
+    "query": "这是我写的优惠券过期通知功能需求文档（见附件 coupon-expiry-notification.md）,帮我看看有没有漏掉什么边界场景或者状态机没闭环的地方?",
+    "should_trigger": true
+  },
+  {
+    "query": "PRD 说支持 1000 QPS,但我看技术方案里只提到单实例部署,这俩对得上么?帮我对一下 PRD、技术方案、测试用例之间有没有前后矛盾。",
+    "should_trigger": true
+  },
+  {
+    "query": "我们团队之前做过两次跨时区相关的功能,上线都出过问题。这次又要做个海外订单退款的 PRD,有什么办法能让 AI 读历史 PRD 和线上 bug,告诉我这次要注意什么?",
+    "should_trigger": true
+  },
+  {
+    "query": "能给我演示下这个 PRD 审阅工具长啥样么?我还没申请 API key,先看看离线 demo 吧。",
+    "should_trigger": true
+  },
+  {
+    "query": "会前 PM 群里让我看下这份刚发的 PRD,评审会 30 分钟时间肯定看不完,能帮我先扫一眼主要问题吗?PRD 在 https://xxx.feishu.cn/wiki/abc123",
+    "should_trigger": true
+  },
+  {
+    "query": "我是个新人 PM,刚接手积分商城这块业务,准备写第一个 PRD。有没有办法能让我少踩点前人的坑,比如看看类似功能以前出过啥问题?",
+    "should_trigger": true
+  },
+  {
+    "query": "帮我 review 下这个 Python 函数,看有没有 bug。",
+    "should_trigger": false
+  },
+  {
+    "query": "帮我写一份关于订阅退款流程的产品需求文档,主流程要覆盖用户发起、审核、退款、发票处理四步。",
+    "should_trigger": false
+  },
+  {
+    "query": "Bug 池里积了一堆退款相关的问题,能帮我归类分析下根因么?",
+    "should_trigger": false
+  },
+  {
+    "query": "刚开完 PRD 评审会,帮我整理下会议纪要,哪些问题需要跟进、哪些已决策。",
+    "should_trigger": false
+  },
+  {
+    "query": "我在飞书上的文档多维表里有 50 多份历史 PRD,帮我按类别归档一下,重复的合并合并。",
+    "should_trigger": false
+  },
+  {
+    "query": "能帮我检查下这个飞书多维表有没有字段冗余吗?我想优化一下字段结构。",
+    "should_trigger": false
+  },
+  {
+    "query": "给我生成一份 Q4 业务复盘报告,总结一下上季度上线了哪些功能,效果怎么样。",
+    "should_trigger": false
+  },
+  {
+    "query": "我想给团队做个知识库健康度检查,看看文档有没有过时的、重复的。",
+    "should_trigger": false
+  }
+]
